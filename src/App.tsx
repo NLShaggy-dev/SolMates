@@ -6,6 +6,7 @@ import Summary from './pages/Summary';
 import Leaderboard from './pages/Leaderboard';
 import Tarot from './pages/Tarot';
 import TarotReading from './pages/TarotReading';
+import TarotJournal from './pages/TarotJournal';
 import { MODE_ORDER, MODES } from './lib/modes';
 import { getRound } from './lib/storage';
 import type { Mode } from './types';
@@ -52,6 +53,7 @@ export default function App() {
           <Route path="/play/:roundId" element={<Play />} />
           <Route path="/round/:roundId" element={<Summary />} />
           <Route path="/tarot" element={<Tarot />} />
+          <Route path="/tarot/journal" element={<TarotJournal />} />
           <Route path="/tarot/:readingId" element={<TarotReading />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="*" element={<p className="center">Page not found.</p>} />

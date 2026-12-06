@@ -562,6 +562,20 @@ a.mode-tile:hover {
 .tc-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .reversed .tc-front img, img.reversed { transform: rotate(180deg); }
 
+/* Art only: the illustration fills the card, with a tarot-style caption and the artist's credit. */
+.tc-art { display: block; border: 2px solid var(--gold); background: #120d26; }
+.tc-art img { position: absolute; inset: 0; }
+.reversed .tc-art { transform: rotateY(180deg) rotate(180deg); }
+.reversed .tc-art img { transform: none; }
+.tc-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px;
+  padding: 18% 6% 6%; text-align: center; line-height: 1.15;
+  background: linear-gradient(to bottom, transparent, rgb(12 9 26 / 0.94) 45%);
+}
+.tc-caption-title { font-family: var(--font-display); font-size: clamp(0.6rem, calc(var(--cw) * 0.085), 1.3rem); color: #f6e7bf; }
+.tc-caption-artist { font-size: clamp(0.5rem, calc(var(--cw) * 0.05), 0.8rem); color: rgb(246 231 191 / 0.7); }
+.tc-caption-artist::before { content: 'Art: '; }
+
 /* Celtic Cross: a cross of six on the left, a staff of four on the right. Every card spans two
    half-height rows so the cross sits vertically centred against the staff. */
 .spread-celtic {
@@ -638,6 +652,33 @@ a.mode-tile:hover {
 .focus-close { position: absolute; top: 12px; right: 12px; }
 .focus-card { display: flex; flex-direction: column; align-items: center; }
 .focus-card img { width: 100%; border-radius: 4.75% / 3.5%; box-shadow: 0 12px 34px rgb(0 0 0 / 0.5); }
+.focus-card.art img { border-radius: 10px; }
+.deck-info { margin: 6px 0 0; font-size: 0.9rem; }
+.link-btn { padding: 0; border: 0; background: none; color: var(--mode); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.entry-thumb.art img { aspect-ratio: 488 / 680; object-fit: cover; }
+
+/* Tarot: journal */
+.section-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.section-row a { color: var(--mode); text-decoration: none; font-size: 0.95rem; }
+.section-row a:hover { text-decoration: underline; }
+.journal-search {
+  width: 100%; margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong);
+  background: rgb(0 0 0 / 0.25); color: var(--text); font: inherit;
+}
+.journal-search:focus { outline: 2px solid var(--mode); outline-offset: 1px; }
+.journal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.journal-entry .asked { margin: 8px 0 0; text-align: left; font-size: 1rem; }
+.journal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.journal-head a { color: var(--mode); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+.journal-head a:hover { text-decoration: underline; }
+.journal-note { white-space: pre-wrap; line-height: 1.55; margin: 10px 0 0; }
+.journal-cards { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+.journal-cards li { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.journal-cards img { width: 100%; display: block; border-radius: 4px; }
+.journal-cards img.art { aspect-ratio: 488 / 680; object-fit: cover; }
+.journal-cards .journal-note { margin-top: 4px; }
+.journal-card-title { margin: 0; font-family: var(--font-display); font-size: 1.05rem; }
 .focus-text p { line-height: 1.6; }
 .focus-text .entry-arcana { padding-right: 30px; }
 

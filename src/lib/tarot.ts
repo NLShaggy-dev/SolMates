@@ -1,5 +1,6 @@
 import { BASE_FILTER, preloadImage, randomCard, ScryfallError, seededCard } from './scryfall';
 import type { CardSnapshot, Reading, SpreadId, TarotDraw } from '../types';
+import { MINOR_ARCANA, rankQuery, SUITS, type MinorArcana, type Suit } from './minorArcana';
 
 /* ------------------------------------------------------------------ */
 /* The Major Arcana                                                    */
@@ -154,6 +155,47 @@ export const arcanaQuery = (a: Arcana) =>
   `${BASE_FILTER} (${a.tags.map((t) => `art:${t}`).join(' or ')})`;
 
 /* ------------------------------------------------------------------ */
+/* The full deck                                                       */
+/* ------------------------------------------------------------------ */
+
+export type DeckCard = Arcana | MinorArcana;
+
+/** All 78 cards. Indexes 0–21 are the Major Arcana, so readings saved before the full deck still match. */
+export const DECK: DeckCard[] = [...MAJOR_ARCANA, ...MINOR_ARCANA];
+export const FULL_DECK_SIZE = DECK.length;
+
+export const isMajor = (c: DeckCard): c is Arcana => 'numeral' in c;
+
+/** "XVI · The Tower" for the Major Arcana, "Three of Cups" for the Minor. */
+export function deckTitle(index: number): string {
+  const c = DECK[index];
+  return isMajor(c) ? `${c.numeral} · ${c.name}` : c.name;
+}
+
+/**
+ * Scryfall queries to try, best fit first. Majors match by art; minors by suit color and mana value
+ * (or court figure). Each later query is looser, so something always turns up.
+ */
+export function queriesFor(index: number, setCode?: string): string[] {
+  const c = DECK[index];
+  const inSet = setCode ? ` set:${setCode}` : '';
+  let queries: string[];
+  if (isMajor(c)) {
+    queries = [arcanaQuery(c) + inSet];
+  } else {
+    const color = SUITS[c.suit].colors;
+    const rank = rankQuery(c.rank);
+    queries = [`${BASE_FILTER} ${color} ${rank}${inSet}`];
+    if (c.rank > 10) queries.push(`${BASE_FILTER} ${rank}${inSet}`);
+    queries.push(`${BASE_FILTER} ${color}${inSet}`);
+  }
+  // Any card from the set, but not a basic land: those say little about a reading.
+  if (setCode) queries.push(`${BASE_FILTER} -t:basic${inSet}`, `${BASE_FILTER}${inSet}`);
+  queries.push(BASE_FILTER);
+  return queries;
+}
+
+/* ------------------------------------------------------------------ */
 /* Spreads                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -300,34 +342,38 @@ function shuffled<T>(items: T[]): T[] {
   return a;
 }
 
-/** A card whose art fits the arcana; any card at all if the tags match nothing. */
-async function cardFor(arcana: Arcana, seed?: number): Promise<CardSnapshot> {
+/** The best-fitting Magic card for a deck card, falling back to looser queries when nothing matches. */
+async function cardFor(index: number, setCode?: string, seed?: number): Promise<CardSnapshot> {
   const pick = (q: string) => (seed === undefined ? randomCard(q) : seededCard(q, seed));
-  try {
-    return await pick(arcanaQuery(arcana));
-  } catch (e) {
-    if (!(e instanceof ScryfallError)) throw e;
-    return pick(BASE_FILTER);
+  const queries = queriesFor(index, setCode);
+  for (const [i, q] of queries.entries()) {
+    try {
+      return await pick(q);
+    } catch (e) {
+      if (!(e instanceof ScryfallError) || i === queries.length - 1) throw e;
+    }
   }
+  throw new Error('unreachable');
 }
 
 async function draw(reading: Reading, onProgress: (n: number) => void): Promise<TarotDraw[]> {
   if (reading.spread === 'daily') {
-    // Seeded by date only, so every visitor gets the same card of the day.
+    // Seeded by date only, so every visitor gets the same card of the day (always a Major, any set).
     const day = reading.day ?? today();
     const arcana = hash(`arcana:${day}`) % MAJOR_ARCANA.length;
     const reversed = hash(`reversed:${day}`) % 100 < REVERSED_CHANCE * 100;
-    const card = await cardFor(MAJOR_ARCANA[arcana], hash(`card:${day}`));
+    const card = await cardFor(arcana, undefined, hash(`card:${day}`));
     onProgress(1);
     return [{ arcana, reversed, card }];
   }
 
   const count = SPREADS[reading.spread].positions.length;
-  const arcanas = shuffled(MAJOR_ARCANA.map((_, i) => i)).slice(0, count);
+  const size = reading.fullDeck ? DECK.length : MAJOR_ARCANA.length;
+  const arcanas = shuffled([...Array(size).keys()]).slice(0, count);
   const draws: TarotDraw[] = [];
   // Sequential on purpose: requests are throttled anyway, and this keeps progress in order.
   for (const arcana of arcanas) {
-    draws.push({ arcana, reversed: Math.random() < REVERSED_CHANCE, card: await cardFor(MAJOR_ARCANA[arcana]) });
+    draws.push({ arcana, reversed: Math.random() < REVERSED_CHANCE, card: await cardFor(arcana, reading.setCode) });
     onProgress(draws.length);
   }
   return draws;
@@ -349,7 +395,8 @@ export function drawReading(reading: Reading, onProgress: (n: number) => void): 
     const listeners = new Set<(n: number) => void>();
     const promise = draw(reading, (n) => listeners.forEach((l) => l(n)))
       .then(async (draws) => {
-        await Promise.all(draws.map((d) => preloadImage(d.card.faces[0].image)));
+        // Both, so switching between full card and art only mid-reading doesn't flash.
+        await Promise.all(draws.flatMap((d) => [preloadImage(d.card.faces[0].image), preloadImage(d.card.faces[0].artCrop)]));
         return draws;
       })
       .finally(() => pending.delete(reading.id));
@@ -460,7 +507,7 @@ export interface DrawText {
 
 /** The reading for one card: the arcana's meaning, then how the Magic card shades it. */
 export function interpret(d: TarotDraw): DrawText {
-  const a = MAJOR_ARCANA[d.arcana];
+  const a = DECK[d.arcana];
   const card = d.card;
   const seed = card.id;
   const colors = colorLabel(card.colors);
@@ -487,6 +534,20 @@ export function interpret(d: TarotDraw): DrawText {
   if (cost) lines.push(cost);
 
   return { arcana: d.reversed ? a.reversed : a.upright, card: lines };
+}
+
+/** The reader's own notes on a reading, per card and overall, with blank ones left out. */
+export function notesOf(r: Reading) {
+  const cards = r.draws.flatMap((draw, index) => {
+    const text = r.notes?.[index]?.trim();
+    return text ? [{ index, draw, text }] : [];
+  });
+  return { cards, overall: r.note?.trim() ?? '' };
+}
+
+export function hasNotes(r: Reading): boolean {
+  const n = notesOf(r);
+  return n.cards.length > 0 || n.overall !== '';
 }
 
 /** A closing paragraph or two that reads the spread as a whole. */
@@ -533,8 +594,25 @@ export function synthesize(reading: Reading): string[] {
       `${reversedCount} of ${draws.length} cards ${reversedCount === 1 ? 'is' : 'are'} reversed: a few knots to untangle, nothing more.`,
     );
 
+  // With the full deck, the balance of Major and Minor Arcana says how big the forces at play are.
+  if (reading.fullDeck) {
+    const majors = draws.filter((d) => isMajor(DECK[d.arcana])).length;
+    const suits: Partial<Record<Suit, number>> = {};
+    for (const d of draws) {
+      const c = DECK[d.arcana];
+      if (!isMajor(c)) suits[c.suit] = (suits[c.suit] ?? 0) + 1;
+    }
+    const [topSuit, suitCount] = (Object.entries(suits) as [Suit, number][]).sort((a, b) => b[1] - a[1])[0] ?? [];
+    if (majors > draws.length / 2)
+      out.push(`${majors} of ${draws.length} cards are Major Arcana: big forces are at work here, larger than day-to-day choices.`);
+    else if (majors === 0)
+      out.push('No Major Arcana turned up. This is about everyday matters, and they are in your hands.');
+    if (topSuit && suitCount >= 2 && suitCount > draws.length / 3)
+      out.push(`${suitCount} ${SUITS[topSuit].name} stand out, so look first at ${SUITS[topSuit].theme}.`);
+  }
+
   const last = draws[draws.length - 1];
-  const a = MAJOR_ARCANA[last.arcana];
+  const a = DECK[last.arcana];
   out.push(`It all points toward ${a.name}${last.reversed ? ', reversed' : ''}: ${last.reversed ? a.keywords.reversed : a.keywords.upright}.`);
   return out;
 }
