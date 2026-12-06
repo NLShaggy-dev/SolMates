@@ -17,6 +17,13 @@ A web SPA where players go through rounds of Magic: The Gathering cards and vote
 
 Each mode keeps its own vote history and stats.
 
+## Tarot Reading
+A separate, non-voting mode at `/tarot` (violet theme).
+- **Card mapping**: each of the 22 Major Arcana has a set of Scryfall art tags (The Tower → `art:tower or art:destruction`). Drawing an arcana pulls a random card whose art matches; if no tag matches, any card is used.
+- **Reading text** = the arcana's upright/reversed meaning + the card's traits: color (light or shadow side), card type, first notable keyword and mana value. A closing synthesis reads the dominant color, the reversal count and the final card.
+- **Spreads**: Card of the Day (arcana, orientation and card all seeded by date, so everyone gets the same card), Past/Present/Future (3) and Celtic Cross (10).
+- **Extras**: optional question, ~35% reversed cards (drawn upside down), cards dealt face down and flipped to reveal, a close-up view, and history in localStorage (`msp.readings`).
+
 ## Round flow
 1. **Setup screen**
    - Mode: Smash or Good.
@@ -65,6 +72,8 @@ Stored in localStorage (or IndexedDB if it grows). Each record carries a uuid an
 - `/setup/:mode` Round setup for one mode
 - `/play/:id` Active round (shows a tutorial the first time; "?" reopens it)
 - `/round/:id` Round summary (past rounds can be revisited)
+- `/tarot` Tarot home: Card of the Day, question, spread picker, past readings
+- `/tarot/:id` A reading (deal, reveal, interpretation)
 - `/leaderboard` **Stub** that says "Global leaderboard coming soon"
 
 ## Legal / etiquette

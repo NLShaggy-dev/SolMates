@@ -4,13 +4,16 @@ import Setup from './pages/Setup';
 import Play from './pages/Play';
 import Summary from './pages/Summary';
 import Leaderboard from './pages/Leaderboard';
+import Tarot from './pages/Tarot';
+import TarotReading from './pages/TarotReading';
 import { MODE_ORDER, MODES } from './lib/modes';
 import { getRound } from './lib/storage';
 import type { Mode } from './types';
 
 /** The mode the current page belongs to, so the ambient background can take its colour. */
-function useActiveMode(): Mode | undefined {
+function useActiveMode(): Mode | 'tarot' | undefined {
   const { pathname } = useLocation();
+  if (matchPath({ path: '/tarot', end: false }, pathname)) return 'tarot';
   const setup = matchPath('/setup/:mode', pathname)?.params.mode;
   if (setup && setup in MODES) return setup as Mode;
   const roundId =
@@ -37,6 +40,7 @@ export default function App() {
               <span aria-hidden>{MODES[m].emoji}</span> {MODES[m].title}
             </NavLink>
           ))}
+          <NavLink to="/tarot">🔮 Tarot</NavLink>
           <NavLink to="/leaderboard">🏅 Leaderboard</NavLink>
         </nav>
       </header>
@@ -47,6 +51,8 @@ export default function App() {
           <Route path="/setup/:mode" element={<Setup />} />
           <Route path="/play/:roundId" element={<Play />} />
           <Route path="/round/:roundId" element={<Summary />} />
+          <Route path="/tarot" element={<Tarot />} />
+          <Route path="/tarot/:readingId" element={<TarotReading />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="*" element={<p className="center">Page not found.</p>} />
         </Routes>

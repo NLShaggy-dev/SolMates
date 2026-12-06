@@ -71,6 +71,18 @@ button:disabled { opacity: 0.4; cursor: default; }
   --on-accent: #03170b;
 }
 
+.app[data-mode='tarot'] {
+  /* Midnight violet with gold: a reading by candlelight. */
+  --mode: #a98bff;
+  --bg: #0b0918;
+  --panel-solid: #16122b;
+  --muted: #a69dc4;
+  --accent: #b9a0ff;
+  --accent-hi: #d9caff;
+  --accent-lo: #7d5ce6;
+  --on-accent: #150a33;
+}
+
 /* Soft glow tinted by the active mode, plus a per-mode motif layer. */
 .ambient {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -96,7 +108,13 @@ button:disabled { opacity: 0.4; cursor: default; }
     linear-gradient(90deg, rgb(62 207 122 / 0.06) 1px, transparent 1px);
   background-size: 28px 28px;
 }
+/* Tarot: a scattered starfield (reuses the ::before layer, which is hidden outside smash). */
+.app[data-mode='tarot'] .ambient::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='%23e8dcff'%3E%3Ccircle cx='12' cy='18' r='1' fill-opacity='.5'/%3E%3Ccircle cx='70' cy='40' r='.7' fill-opacity='.4'/%3E%3Ccircle cx='118' cy='12' r='1.2' fill-opacity='.35'/%3E%3Ccircle cx='96' cy='92' r='.8' fill-opacity='.45'/%3E%3Ccircle cx='34' cy='110' r='.6' fill-opacity='.4'/%3E%3Ccircle cx='130' cy='128' r='.9' fill-opacity='.3'/%3E%3Cpath d='M48 70l1.2 3.3 3.3 1.2-3.3 1.2L48 79l-1.2-3.3-3.3-1.2 3.3-1.2z' fill='%23f3c76a' fill-opacity='.35'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
 .app[data-mode='smash'] .ambient::before,
+.app[data-mode='tarot'] .ambient::before,
 .app[data-mode='good'] .ambient::after { opacity: 1; }
 main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px 16px 40px; }
 .center { text-align: center; }
@@ -432,3 +450,204 @@ a.mode-tile:hover {
 .verdict-super .badge { color: var(--super); }
 .verdict-skip .badge { color: var(--skip); }
 .verdict-no img, .verdict-skip img { opacity: 0.55; }
+
+/* Tarot: home */
+.icon-btn {
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; line-height: 1;
+  border: 1px solid var(--line-strong); background: none; color: var(--muted); font-size: 1.1rem;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--text); }
+.daily-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.daily-panel p { margin: 0; line-height: 1.5; }
+.daily-panel > div { flex: 1 1 260px; }
+.question-input {
+  width: 100%; padding: 11px 14px; border-radius: 10px; resize: vertical; min-height: 3.2em;
+  border: 1px solid var(--line-strong); background: rgb(0 0 0 / 0.3); color: var(--text); font: inherit;
+}
+.question-input:focus { outline: 2px solid color-mix(in srgb, var(--mode) 60%, transparent); outline-offset: 1px; }
+.spread-options { display: grid; gap: 10px; }
+.spread-option {
+  display: flex; gap: 12px; align-items: flex-start; cursor: pointer; line-height: 1.5;
+  background: rgb(0 0 0 / 0.25); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.spread-option input { margin-top: 5px; accent-color: var(--mode); }
+.spread-option:has(input:checked) {
+  border-color: color-mix(in srgb, var(--mode) 70%, transparent);
+  background: color-mix(in srgb, var(--mode) 12%, transparent);
+}
+.spread-option .muted { font-size: 0.9rem; }
+.history-meta { display: inline-flex; align-items: center; gap: 10px; }
+.recent li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tarot: reading */
+.tarot-reading { max-width: 900px; margin: 0 auto; }
+.reading-head { text-align: center; margin-bottom: 24px; }
+.reading-head h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.4rem); }
+.asked { margin: 10px auto 0; max-width: 560px; font-size: 1.1rem; font-style: italic; line-height: 1.5; }
+.reading-head .muted { margin: 6px 0 0; }
+
+.shuffling { display: grid; justify-items: center; gap: 18px; padding: 40px 0; }
+.shuffle-deck { position: relative; width: 120px; height: 167px; }
+.shuffle-deck span {
+  position: absolute; inset: 0; border-radius: 10px; border: 2px solid var(--gold);
+  background: radial-gradient(circle at 50% 50%, #2a1f55, #120d26 70%);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  animation: shuffle 1.1s ease-in-out infinite;
+}
+.shuffle-deck span:nth-child(2) { animation-delay: 0.18s; }
+.shuffle-deck span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes shuffle {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  30% { transform: translateX(-46px) rotate(-8deg); }
+  60% { transform: translateX(46px) rotate(8deg); }
+}
+
+.spread { --cw: min(220px, 27vw); display: flex; justify-content: center; gap: clamp(10px, 3vw, 28px); margin: 0 auto; }
+.spread-daily { --cw: min(280px, 70vw); }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* A dealt card flies in from the deck (--dx/--dy is the deck's offset from this slot). */
+.slot.flying { z-index: 3; animation: fly 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.spread-celtic .slot-1.flying { z-index: 4; }
+@keyframes fly { from { transform: translate(var(--dx), var(--dy)) rotate(-6deg) scale(0.92); } }
+/* An empty position on the table, waiting for its card. */
+.slot-empty {
+  display: grid; place-items: center; width: var(--cw); aspect-ratio: 488 / 680; border-radius: 4.75% / 3.5%;
+  border: 1.5px dashed var(--line-strong); color: var(--muted); font-family: var(--font-display); font-size: 1.2rem;
+  background: rgb(0 0 0 / 0.18);
+}
+
+.deck-row { --cw: min(96px, 24vw); display: flex; justify-content: center; margin-top: 26px; }
+.deck { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; }
+.deck:focus-visible { outline: none; }
+.deck:focus-visible .deck-stack { outline: 2px solid var(--mode); outline-offset: 6px; border-radius: 8px; }
+.deck-stack { position: relative; display: block; width: var(--cw); aspect-ratio: 488 / 680; transition: transform 0.2s; }
+.deck-card { position: absolute; transform: translate(calc(var(--k) * -2px), calc(var(--k) * -2px)); }
+.deck:not(:disabled):hover .deck-stack { transform: translateY(-4px); }
+.deck:not(:disabled):hover .deck-card { box-shadow: inset 0 0 0 calc(var(--cw) * 0.035) #120d26, inset 0 0 0 calc(var(--cw) * 0.045) rgb(224 168 64 / 0.55), 0 14px 40px color-mix(in srgb, var(--mode) 45%, transparent); }
+.deck:disabled { opacity: 1; }
+.slot-label { font-size: 0.85rem; color: var(--muted); text-align: center; max-width: var(--cw); }
+
+.tarot-card {
+  position: relative; display: block; width: var(--cw); aspect-ratio: 488 / 680;
+  padding: 0; border: 0; background: none; perspective: 1200px; border-radius: 4.75% / 3.5%;
+  transition: transform 0.2s;
+}
+.tarot-card:not(.revealed):hover { transform: translateY(-4px); }
+.tarot-card:focus-visible { outline: 2px solid var(--mode); outline-offset: 4px; }
+.tc-inner {
+  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.revealed .tc-inner { transform: rotateY(180deg); }
+.tc-back, .tc-front {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  border-radius: 4.75% / 3.5%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.tc-back {
+  border: 2px solid var(--gold);
+  background:
+    radial-gradient(circle at 50% 50%, rgb(243 199 106 / 0.18), transparent 45%),
+    radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.5) 0.6px, transparent 1.4px) 0 0 / 22px 26px,
+    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.35) 0.5px, transparent 1.2px) 0 0 / 30px 34px,
+    linear-gradient(160deg, #2b2060, #120d26 70%);
+  box-shadow: inset 0 0 0 calc(var(--cw) * 0.035) #120d26, inset 0 0 0 calc(var(--cw) * 0.045) rgb(224 168 64 / 0.55), 0 12px 34px rgb(0 0 0 / 0.55);
+}
+.tarot-card:not(.revealed):hover .tc-back { box-shadow: inset 0 0 0 calc(var(--cw) * 0.035) #120d26, inset 0 0 0 calc(var(--cw) * 0.045) rgb(224 168 64 / 0.55), 0 14px 40px color-mix(in srgb, var(--mode) 45%, transparent); }
+.tc-back-ring {
+  width: 38%; aspect-ratio: 1; border-radius: 50%; border: calc(var(--cw) * 0.05) solid var(--gold);
+  box-shadow: 0 0 calc(var(--cw) * 0.12) #e0a84099, inset 0 0 calc(var(--cw) * 0.05) #e0a84077;
+}
+.tc-front { transform: rotateY(180deg); box-shadow: 0 12px 34px rgb(0 0 0 / 0.55), 0 0 30px color-mix(in srgb, var(--mode) 25%, transparent); }
+.tc-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reversed .tc-front img, img.reversed { transform: rotate(180deg); }
+
+/* Celtic Cross: a cross of six on the left, a staff of four on the right. Every card spans two
+   half-height rows so the cross sits vertically centred against the staff. */
+.spread-celtic {
+  --cw: min(104px, 17vw);
+  --row: calc(var(--cw) * 680 / 488 / 2 + 14px);
+  /* The crossing card lies sideways, so it pokes out ~20% of a card width on each side. */
+  display: grid; justify-content: center; column-gap: calc(var(--cw) * 0.26);
+  grid-template-columns: repeat(3, var(--cw)) calc(var(--cw) + clamp(8px, 4vw, 40px));
+  grid-template-rows: repeat(8, var(--row));
+  grid-template-areas:
+    '.    .      .      outcome'
+    '.    crown  .      outcome'
+    '.    crown  .      hopes'
+    'past center future hopes'
+    'past center future env'
+    'deck found  .      env'
+    'deck found  .      self'
+    '.    .      .      self';
+}
+.spread-celtic .slot { gap: 4px; justify-content: center; }
+.spread-celtic .slot-label { font-size: 0.7rem; line-height: 1.2; }
+.spread-celtic .slot-0 { grid-area: center; }
+.spread-celtic .slot-1 { grid-area: center; z-index: 2; }
+.spread-celtic .slot-1 .tarot-card, .spread-celtic .slot-1 .slot-empty { rotate: 90deg; }
+.spread-celtic .slot-1 .slot-empty { background: none; }
+/* Only the sideways card itself takes the pointer: its unrotated slot box covers the whole Present. */
+.spread-celtic .slot-1 { transition: opacity 0.2s; pointer-events: none; }
+.spread-celtic .slot-1 .tarot-card { pointer-events: auto; }
+/* The Challenge lies across the Present: pointing at the Present's visible edges lifts it away. */
+.spread-celtic:has(.slot-0 .tarot-card:hover) .slot-1 { opacity: 0.15; }
+.spread-celtic:has(.slot-0 .tarot-card:hover) .slot-1 .tarot-card { pointer-events: none; }
+/* Keep the Challenge's number clear of the Present's (it ends up at the bottom once rotated). */
+.spread-celtic .slot-1 .slot-empty { place-items: center end; padding-right: 8%; }
+.spread-celtic .deck-slot { grid-area: deck; display: flex; justify-content: center; }
+.spread-celtic .deck-slot .slot-label { font-size: 0.7rem; }
+.spread-celtic .slot-1 .slot-label { display: none; }
+.spread-celtic .slot-2 { grid-area: found; }
+.spread-celtic .slot-3 { grid-area: past; }
+.spread-celtic .slot-4 { grid-area: crown; }
+.spread-celtic .slot-5 { grid-area: future; }
+.spread-celtic .slot-6 { grid-area: self; justify-self: end; }
+.spread-celtic .slot-7 { grid-area: env; justify-self: end; }
+.spread-celtic .slot-8 { grid-area: hopes; justify-self: end; }
+.spread-celtic .slot-9 { grid-area: outcome; justify-self: end; }
+
+.reveal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 26px 0 8px; }
+
+.readings { list-style: none; padding: 0; margin: 28px 0 0; }
+.reading-entry { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: start; animation: prompt-in 0.5s ease-out; }
+.reading-entry p { line-height: 1.6; margin: 0 0 10px; }
+.entry-thumb { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; }
+.entry-thumb img { width: 100%; display: block; border-radius: 6px; }
+.entry-position { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mode); margin: 0 0 4px !important; }
+.entry-position .muted { text-transform: none; letter-spacing: 0; }
+.entry-arcana { margin: 0 0 2px; font-size: 1.35rem; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.entry-keywords { font-style: italic; }
+.reversed-tag {
+  font-family: 'Inter Variable', system-ui, sans-serif; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  border-radius: 999px; padding: 2px 8px;
+}
+.entry-credit { font-size: 0.85rem; margin-bottom: 0 !important; }
+.entry-credit a { font-weight: 700; text-decoration: none; }
+.synthesis p { line-height: 1.6; }
+.synthesis { border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
+
+.focus-view {
+  position: relative; width: min(760px, 100%); max-height: 90vh; overflow-y: auto;
+  display: grid; grid-template-columns: minmax(0, 280px) 1fr; gap: 24px; padding: 24px;
+  background: var(--panel-solid); border: 1px solid var(--line-strong); border-radius: 20px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--mode) 25%, transparent);
+  animation: pop-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.focus-close { position: absolute; top: 12px; right: 12px; }
+.focus-card { display: flex; flex-direction: column; align-items: center; }
+.focus-card img { width: 100%; border-radius: 4.75% / 3.5%; box-shadow: 0 12px 34px rgb(0 0 0 / 0.5); }
+.focus-text p { line-height: 1.6; }
+.focus-text .entry-arcana { padding-right: 30px; }
+
+@media (max-width: 640px) {
+  .reading-entry { grid-template-columns: 64px 1fr; gap: 12px; padding: 16px; }
+  .focus-view { grid-template-columns: 1fr; padding: 18px; }
+  .focus-card img { width: min(240px, 70vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-inner, .tarot-card { transition: none; }
+  .slot, .slot.flying, .shuffle-deck span, .reading-entry { animation: none; }
+}

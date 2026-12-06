@@ -17,6 +17,9 @@ export interface CardSnapshot {
   name: string;
   typeLine: string;
   colors: string[];
+  /** Mana value. Optional: cards saved before it was captured don't have it. */
+  cmc?: number;
+  keywords?: string[];
   artist: string;
   setName: string;
   setCode: string;
@@ -33,6 +36,27 @@ export interface Round {
   artOnly: boolean;
   startedAt: string;
   finishedAt?: string;
+}
+
+export type SpreadId = 'daily' | 'three' | 'celtic';
+
+/** One position of a tarot spread: a Major Arcana drawn into it, embodied by a Magic card. */
+export interface TarotDraw {
+  arcana: number;     // 0–21, index into MAJOR_ARCANA
+  reversed: boolean;
+  card: CardSnapshot;
+}
+
+export interface Reading {
+  id: string;
+  spread: SpreadId;
+  question?: string;
+  /** For the daily spread: the local date (YYYY-MM-DD) the card belongs to. */
+  day?: string;
+  draws: TarotDraw[];
+  createdAt: string;
+  /** Set once every card has been turned over. */
+  revealedAt?: string;
 }
 
 export interface Vote {

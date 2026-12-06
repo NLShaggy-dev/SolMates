@@ -38,6 +38,12 @@ export default function Welcome() {
               <span className="mode-go">Play →</span>
             </Link>
           ))}
+          <Link to="/tarot" className="mode-tile" style={{ '--tile': '#a98bff' } as CSSProperties}>
+            <span className="mode-emoji">🔮</span>
+            <strong>Tarot Reading</strong>
+            <p>The Major Arcana, drawn as Magic cards. Ask a question, deal a spread, turn the cards over.</p>
+            <span className="mode-go">Read →</span>
+          </Link>
           {COMING_SOON.map((m) => (
             <div key={m.title} className="mode-tile soon">
               <span className="mode-emoji">{m.emoji}</span>

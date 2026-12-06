@@ -11,12 +11,21 @@ const MIN_GAP_MS = 100;
 let queue: Promise<unknown> = Promise.resolve();
 let lastRequest = 0;
 
+const MAX_RETRIES = 3;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 function throttledFetch(url: string): Promise<Response> {
   const run = async () => {
-    const wait = lastRequest + MIN_GAP_MS - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastRequest = Date.now();
-    return fetch(url, { headers: { Accept: 'application/json' } });
+    for (let attempt = 0; ; attempt++) {
+      const wait = lastRequest + MIN_GAP_MS - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastRequest = Date.now();
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      // Bursts (a 10-card spread, a fast swiper) can trip Scryfall's rate limit: back off and retry.
+      if (res.status !== 429 || attempt >= MAX_RETRIES) return res;
+      const retryAfter = Number(res.headers.get('Retry-After'));
+      await sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
+    }
   };
   const result = queue.then(run, run);
   queue = result.catch(() => undefined);
@@ -58,6 +67,8 @@ function toSnapshot(c: any): CardSnapshot {
     name: c.name,
     typeLine: c.type_line ?? front.type_line ?? '',
     colors: c.colors ?? front.colors ?? [],
+    cmc: c.cmc ?? 0,
+    keywords: c.keywords ?? [],
     artist: c.artist ?? front.artist ?? 'Unknown artist',
     setName: c.set_name,
     setCode: c.set,
@@ -69,6 +80,21 @@ function toSnapshot(c: any): CardSnapshot {
 export async function randomCard(query: string): Promise<CardSnapshot> {
   const card = await getJson<any>(`${API}/cards/random?q=${encodeURIComponent(query)}`);
   return toSnapshot(card);
+}
+
+const SEARCH_PAGE_SIZE = 175;
+
+/**
+ * A card picked deterministically from a query's results, so the same seed gives the same card
+ * for every visitor (until Scryfall's results for the query change, e.g. a new set adds matches).
+ */
+export async function seededCard(query: string, seed: number): Promise<CardSnapshot> {
+  const base = `${API}/cards/search?order=released&dir=asc&unique=art&q=${encodeURIComponent(query)}`;
+  const first = await getJson<{ total_cards: number; data: any[] }>(base);
+  const index = seed % first.total_cards;
+  const page = Math.floor(index / SEARCH_PAGE_SIZE);
+  const data = page === 0 ? first.data : (await getJson<{ data: any[] }>(`${base}&page=${page + 1}`)).data;
+  return toSnapshot(data[index % SEARCH_PAGE_SIZE] ?? data[0]);
 }
 
 export interface MtgSet {
