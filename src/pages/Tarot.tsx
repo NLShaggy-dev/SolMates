@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { deleteReading, getReadings, saveReading, uuid } from '../lib/storage';
 import { MAJOR_ARCANA, SPREADS, today } from '../lib/tarot';
 import type { Reading, SpreadId } from '../types';
+import TarotTutorial from '../components/TarotTutorial';
 
 const CHOOSABLE: SpreadId[] = ['three', 'celtic'];
 const QUESTION_MAX = 200;
@@ -15,6 +16,7 @@ export default function Tarot() {
     getReadings().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 
+  const [showTutorial, setShowTutorial] = useState(false);
   const day = today();
   const todays = readings.find((r) => r.spread === 'daily' && r.day === day);
   const daily = todays?.draws.length ? todays : undefined;
@@ -48,11 +50,15 @@ export default function Tarot() {
 
   return (
     <div className="setup tarot-home">
+      {showTutorial && <TarotTutorial onDone={() => setShowTutorial(false)} />}
       <Link to="/" className="back">← All modes</Link>
       <header className="setup-head">
         <span className="mode-emoji">🔮</span>
         <div>
-          <h1>Tarot Reading</h1>
+          <h1>
+            Tarot Reading
+            <button className="help" onClick={() => setShowTutorial(true)} aria-label="How tarot readings work">?</button>
+          </h1>
           <p>
             The Major Arcana, dealt from the Multiverse. Each arcana appears as a Magic card whose art
             fits it, and the card’s colors, type and cost shade the reading.

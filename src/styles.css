@@ -651,3 +651,62 @@ a.mode-tile:hover {
   .tc-inner, .tarot-card { transition: none; }
   .slot, .slot.flying, .shuffle-deck span, .reading-entry { animation: none; }
 }
+
+/* Tarot tutorial demos: tiny stand-in cards (no real card art) */
+/* Room for the longest step's text, so the dialog doesn't change height between steps. */
+.tarot-tutorial p { min-height: 6em; }
+.setup-head h1 .help, .reading-head h1 .help { vertical-align: middle; position: relative; top: -2px; }
+.tt-scene { --cw: 72px; --ch: calc(var(--cw) * 680 / 488); position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; height: 100%; }
+.tt-card { position: relative; display: block; flex: none; width: var(--cw); height: var(--ch); border-radius: 6px; }
+.tt-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 6px;
+  background: linear-gradient(160deg, #3b2f66, #1d1736); border: 2px solid rgb(243 199 106 / 0.45);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.5);
+}
+.tt-art { height: 52%; border-radius: 3px; background: linear-gradient(160deg, var(--mode), #f3c76a); }
+.tt-line { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.35); }
+.tt-line.short { width: 60%; }
+.tt-line.strong { height: 8px; width: 70%; background: var(--mode); }
+
+.tt-deal { gap: 70px; }
+.tt-slot { border: 1.5px dashed var(--line-strong); }
+.tt-flyer { position: absolute; left: calc(50% - var(--cw) - 35px); top: calc(50% - var(--ch) / 2); animation: tt-fly 2.2s ease-in-out infinite; }
+@keyframes tt-fly {
+  0%, 15% { transform: none; opacity: 1; }
+  55%, 85% { transform: translateX(calc(var(--cw) + 70px)); opacity: 1; }
+  100% { transform: translateX(calc(var(--cw) + 70px)); opacity: 0; }
+}
+
+.tt-flip { perspective: 600px; }
+.tt-inner { position: absolute; inset: 0; transform-style: preserve-3d; animation: tt-flip 2.6s ease-in-out infinite; }
+.tt-front { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+@keyframes tt-flip {
+  0%, 20% { transform: rotateY(0); }
+  45%, 85% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
+
+.tt-reverse { animation: tt-reverse 2.6s ease-in-out infinite; }
+.tt-tag { animation: tt-tag 2.6s ease-in-out infinite; }
+@keyframes tt-reverse {
+  0%, 20% { transform: none; }
+  45%, 85% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes tt-tag { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+.tt-read .tt-text { display: flex; flex-direction: column; gap: 8px; width: 120px; }
+.tt-read .tt-text .tt-line { animation: tt-type 2.8s ease-out infinite; }
+.tt-read .tt-text .tt-line:nth-child(2) { animation-delay: 0.15s; }
+.tt-read .tt-text .tt-line:nth-child(3) { animation-delay: 0.3s; }
+.tt-read .tt-text .tt-line:nth-child(4) { animation-delay: 0.45s; }
+@keyframes tt-type { 0% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+
+.tt-zoom { animation: tt-zoom 2.4s ease-in-out infinite; }
+.tt-cursor { position: absolute; left: calc(50% + 14px); top: calc(50% + 14px); font-size: 1.4rem; animation: tt-tap 2.4s ease-in-out infinite; }
+@keyframes tt-zoom { 0%, 25% { transform: none; } 45%, 85% { transform: scale(1.35); } 100% { transform: none; } }
+@keyframes tt-tap { 0%, 15% { transform: none; opacity: 1; } 22% { transform: scale(0.85); } 30% { transform: none; opacity: 1; } 40%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-flyer, .tt-inner, .tt-reverse, .tt-tag, .tt-read .tt-text .tt-line, .tt-zoom, .tt-cursor { animation: none; }
+}

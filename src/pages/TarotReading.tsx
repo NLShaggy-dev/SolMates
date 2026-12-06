@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { getReading, saveReading } from '../lib/storage';
 import { drawReading, interpret, MAJOR_ARCANA, SPREADS, synthesize } from '../lib/tarot';
 import type { Reading, TarotDraw } from '../types';
+import TarotTutorial, { tarotTutorialSeen } from '../components/TarotTutorial';
 
 /** Time between cards when dealing the rest of the spread in one go. */
 const DEAL_GAP_MS = 320;
@@ -28,6 +29,8 @@ function ReadingView({ initial }: { initial: Reading }) {
   const ready = reading.draws.length === total;
   const [revealed, setRevealed] = useState<boolean[]>(() => Array(total).fill(!!initial.revealedAt));
   const [focus, setFocus] = useState<number | null>(null);
+  // First reading ever: show the tutorial while the deck shuffles.
+  const [showTutorial, setShowTutorial] = useState(() => !tarotTutorialSeen());
 
   useEffect(() => {
     if (ready) return;
@@ -119,7 +122,10 @@ function ReadingView({ initial }: { initial: Reading }) {
     <div className="tarot-reading">
       <Link to="/tarot" className="back">← Tarot</Link>
       <header className="reading-head">
-        <h1>{spread.title}</h1>
+        <h1>
+          {spread.title}
+          <button className="help" onClick={() => setShowTutorial(true)} aria-label="How tarot readings work">?</button>
+        </h1>
         {reading.question && <p className="asked">“{reading.question}”</p>}
         {reading.spread === 'daily' && reading.day && (
           <p className="muted">{new Date(`${reading.day}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'full' })}</p>
@@ -197,6 +203,8 @@ function ReadingView({ initial }: { initial: Reading }) {
           )}
         </>
       )}
+
+      {showTutorial && <TarotTutorial onDone={() => setShowTutorial(false)} />}
 
       {focus !== null && ready && (
         <FocusView
