@@ -4,6 +4,10 @@ import { getReading, saveReading } from '../lib/storage';
 import { drawReading, interpret, MAJOR_ARCANA, SPREADS, synthesize, type SpreadPosition } from '../lib/tarot';
 import type { Reading, TarotDraw } from '../types';
 import TarotTutorial, { tarotTutorialSeen } from '../components/TarotTutorial';
+import TarotOptions from '../components/TarotOptions';
+import { useTarotPrefs, type TarotPrefs } from '../lib/tarotPrefs';
+
+type Headline = TarotPrefs['headline'];
 
 /** Time between cards when dealing the rest of the spread in one go. */
 const DEAL_GAP_MS = 320;
@@ -31,6 +35,17 @@ function ReadingView({ initial }: { initial: Reading }) {
   const [focus, setFocus] = useState<number | null>(null);
   // First reading ever: show the tutorial while the deck shuffles.
   const [showTutorial, setShowTutorial] = useState(() => !tarotTutorialSeen());
+  const [prefs, setPrefs] = useTarotPrefs();
+
+  // The reader's own notes are saved with the reading as they type.
+  const update = (change: Partial<Reading>) =>
+    setReading((r) => {
+      const next = { ...r, ...change };
+      saveReading(next);
+      return next;
+    });
+  const noteFor = (i: number) => reading.notes?.[i] ?? '';
+  const setNote = (i: number, text: string) => update({ notes: { ...reading.notes, [i]: text } });
 
   useEffect(() => {
     if (ready) return;
@@ -131,6 +146,7 @@ function ReadingView({ initial }: { initial: Reading }) {
           <p className="muted">{new Date(`${reading.day}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'full' })}</p>
         )}
       </header>
+      <TarotOptions prefs={prefs} onChange={setPrefs} />
 
       {error ? (
         <div className="error-box panel">
@@ -162,6 +178,7 @@ function ReadingView({ initial }: { initial: Reading }) {
                 index={i}
                 draw={d}
                 label={spread.positions[i].label}
+                headline={prefs.headline}
                 dealt={revealed[i]}
                 flight={flights[i]}
                 slotRef={(el) => { slotRefs.current[i] = el; }}
@@ -191,7 +208,17 @@ function ReadingView({ initial }: { initial: Reading }) {
           <ol className="readings">
             {reading.draws.map((d, i) =>
               revealed[i] ? (
-                <DrawEntry key={i} draw={d} index={i} total={total} position={spread.positions[i]} onOpen={() => setFocus(i)} />
+                <DrawEntry
+                  key={i}
+                  draw={d}
+                  index={i}
+                  total={total}
+                  position={spread.positions[i]}
+                  prefs={prefs}
+                  note={noteFor(i)}
+                  onNote={(text) => setNote(i, text)}
+                  onOpen={() => setFocus(i)}
+                />
               ) : null,
             )}
           </ol>
@@ -199,7 +226,23 @@ function ReadingView({ initial }: { initial: Reading }) {
           {allRevealed && (
             <section className="panel synthesis">
               <h3>{reading.spread === 'daily' ? 'For today' : 'The spread as a whole'}</h3>
-              {synthesize(reading).map((p) => <p key={p}>{p}</p>)}
+              {prefs.interpret && synthesize(reading).map((p) => <p key={p}>{p}</p>)}
+              {(!prefs.interpret || reading.note) && (
+                <label className="note-field">
+                  <span>Your reading</span>
+                  <textarea
+                    className="question-input"
+                    rows={4}
+                    placeholder={
+                      reading.spread === 'daily'
+                        ? 'What will you carry through today?'
+                        : 'Put the cards together: what story do they tell about your question?'
+                    }
+                    value={reading.note ?? ''}
+                    onChange={(e) => update({ note: e.target.value })}
+                  />
+                </label>
+              )}
               <div className="reveal-actions">
                 <Link className="primary" to="/tarot">
                   {reading.spread === 'daily' ? 'Do a full reading' : 'New reading'}
@@ -219,6 +262,9 @@ function ReadingView({ initial }: { initial: Reading }) {
           index={focus}
           total={total}
           position={spread.positions[focus]}
+          prefs={prefs}
+          note={noteFor(focus)}
+          onNote={(text) => setNote(focus, text)}
           onClose={() => setFocus(null)}
         />
       )}
@@ -237,10 +283,11 @@ interface Flight {
   dy: number;
 }
 
-function TarotCard({ draw, index, label, dealt, flight, slotRef, onOpen }: {
+function TarotCard({ draw, index, label, headline, dealt, flight, slotRef, onOpen }: {
   draw: TarotDraw;
   index: number;
   label: string;
+  headline: Headline;
   dealt: boolean;
   flight?: Flight;
   slotRef: (el: HTMLDivElement | null) => void;
@@ -277,58 +324,108 @@ function TarotCard({ draw, index, label, dealt, flight, slotRef, onOpen }: {
       ) : (
         <span className="slot-empty" aria-hidden>{index + 1}</span>
       )}
-      <span className="slot-label">{faceUp ? MAJOR_ARCANA[draw.arcana].name : label}</span>
+      <span className="slot-label">
+        {faceUp ? (headline === 'card' ? draw.card.name : MAJOR_ARCANA[draw.arcana].name) : label}
+      </span>
     </div>
   );
 }
 
-function DrawEntry({ draw, index, total, position, onOpen }: {
+/** A card's title, led by whichever name the reader chose, with the other one underneath. */
+function CardHeading({ draw, headline }: { draw: TarotDraw; headline: Headline }) {
+  const tag = draw.reversed && <span className="reversed-tag">Reversed</span>;
+  return headline === 'card' ? (
+    <>
+      <h2 className="entry-arcana">{draw.card.name}{tag}</h2>
+      <p className="entry-sub">Drawn as {arcanaTitle(draw)}</p>
+    </>
+  ) : (
+    <>
+      <h2 className="entry-arcana">{arcanaTitle(draw)}{tag}</h2>
+      <p className="entry-sub">Embodied by {draw.card.name}</p>
+    </>
+  );
+}
+
+/** The written meaning, or (when reading it yourself) a box for your own interpretation. */
+function CardMeaning({ draw, interpretOn, note, onNote }: {
+  draw: TarotDraw;
+  interpretOn: boolean;
+  note: string;
+  onNote: (text: string) => void;
+}) {
+  const a = MAJOR_ARCANA[draw.arcana];
+  const text = interpret(draw);
+  return (
+    <>
+      {interpretOn && (
+        <>
+          <p className="entry-keywords muted">{draw.reversed ? a.keywords.reversed : a.keywords.upright}</p>
+          <p>{text.arcana}</p>
+          <p>{text.card.join(' ')}</p>
+        </>
+      )}
+      {/* Notes stay visible after switching meanings back on, so nothing written gets hidden. */}
+      {(!interpretOn || note) && (
+        <label className="note-field">
+          <span>Your interpretation</span>
+          <textarea
+            className="question-input"
+            rows={3}
+            placeholder="What does this card say to you here?"
+            value={note}
+            onChange={(e) => onNote(e.target.value)}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
+function PositionLine({ index, total, position }: { index: number; total: number; position: SpreadPosition }) {
+  return (
+    <>
+      <p className="entry-position">
+        {total > 1 && `${index + 1} · `}{position.label} <span className="muted">— {position.hint}</span>
+      </p>
+      <p className="entry-detail">{position.detail}</p>
+    </>
+  );
+}
+
+interface EntryProps {
   draw: TarotDraw;
   index: number;
   total: number;
   position: SpreadPosition;
-  onOpen: () => void;
-}) {
-  const text = interpret(draw);
-  const face = draw.card.faces[0];
+  prefs: TarotPrefs;
+  note: string;
+  onNote: (text: string) => void;
+}
+
+function DrawEntry({ onOpen, ...p }: EntryProps & { onOpen: () => void }) {
+  const face = p.draw.card.faces[0];
   return (
     <li className="reading-entry panel">
-      <button className="entry-thumb" onClick={onOpen} aria-label={`Look closer at ${draw.card.name}`}>
-        <img src={face.image} alt="" className={draw.reversed ? 'reversed' : ''} />
+      <button className="entry-thumb" onClick={onOpen} aria-label={`Look closer at ${p.draw.card.name}`}>
+        <img src={face.image} alt="" className={p.draw.reversed ? 'reversed' : ''} />
       </button>
       <div>
-        <p className="entry-position">
-          {total > 1 && `${index + 1} · `}{position.label} <span className="muted">— {position.hint}</span>
-        </p>
-        <p className="entry-detail">{position.detail}</p>
-        <h2 className="entry-arcana">
-          {arcanaTitle(draw)}
-          {draw.reversed && <span className="reversed-tag">Reversed</span>}
-        </h2>
-        <p className="entry-keywords muted">
-          {draw.reversed ? MAJOR_ARCANA[draw.arcana].keywords.reversed : MAJOR_ARCANA[draw.arcana].keywords.upright}
-        </p>
-        <p>{text.arcana}</p>
-        <p>{text.card.join(' ')}</p>
+        <PositionLine index={p.index} total={p.total} position={p.position} />
+        <CardHeading draw={p.draw} headline={p.prefs.headline} />
+        <CardMeaning draw={p.draw} interpretOn={p.prefs.interpret} note={p.note} onNote={p.onNote} />
         <p className="entry-credit">
-          <a href={draw.card.scryfallUri} target="_blank" rel="noreferrer">{draw.card.name}</a>
-          <span className="muted"> · Illustrated by {face.artist ?? draw.card.artist} · {draw.card.setName}</span>
+          <a href={p.draw.card.scryfallUri} target="_blank" rel="noreferrer">{p.draw.card.name}</a>
+          <span className="muted"> · Illustrated by {face.artist ?? p.draw.card.artist} · {p.draw.card.setName}</span>
         </p>
       </div>
     </li>
   );
 }
 
-function FocusView({ draw, index, total, position, onClose }: {
-  draw: TarotDraw;
-  index: number;
-  total: number;
-  position: SpreadPosition;
-  onClose: () => void;
-}) {
+function FocusView({ onClose, ...p }: EntryProps & { onClose: () => void }) {
   const [faceIndex, setFaceIndex] = useState(0);
-  const face = draw.card.faces[faceIndex] ?? draw.card.faces[0];
-  const text = interpret(draw);
+  const face = p.draw.card.faces[faceIndex] ?? p.draw.card.faces[0];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -338,26 +435,21 @@ function FocusView({ draw, index, total, position, onClose }: {
 
   return (
     <div className="tutorial-backdrop" onClick={onClose}>
-      <div className="focus-view" role="dialog" aria-modal="true" aria-label={arcanaTitle(draw)} onClick={(e) => e.stopPropagation()}>
+      <div className="focus-view" role="dialog" aria-modal="true" aria-label={arcanaTitle(p.draw)} onClick={(e) => e.stopPropagation()}>
         <button className="icon-btn focus-close" onClick={onClose} aria-label="Close">×</button>
         <div className="focus-card">
-          <img src={face.image} alt={face.name} className={draw.reversed ? 'reversed' : ''} />
-          {draw.card.faces.length > 1 && (
+          <img src={face.image} alt={face.name} className={p.draw.reversed ? 'reversed' : ''} />
+          {p.draw.card.faces.length > 1 && (
             <button className="flip" onClick={() => setFaceIndex((i) => (i + 1) % 2)}>⟲ Flip</button>
           )}
         </div>
         <div className="focus-text">
-          <p className="entry-position">{total > 1 && `${index + 1} · `}{position.label} <span className="muted">— {position.hint}</span></p>
-          <p className="entry-detail">{position.detail}</p>
-          <h2 className="entry-arcana">
-            {arcanaTitle(draw)}
-            {draw.reversed && <span className="reversed-tag">Reversed</span>}
-          </h2>
-          <p>{text.arcana}</p>
-          <p>{text.card.join(' ')}</p>
+          <PositionLine index={p.index} total={p.total} position={p.position} />
+          <CardHeading draw={p.draw} headline={p.prefs.headline} />
+          <CardMeaning draw={p.draw} interpretOn={p.prefs.interpret} note={p.note} onNote={p.onNote} />
           <p className="entry-credit">
-            <a href={draw.card.scryfallUri} target="_blank" rel="noreferrer">{face.name}</a>
-            <span className="muted"> · Illustrated by {face.artist ?? draw.card.artist}</span>
+            <a href={p.draw.card.scryfallUri} target="_blank" rel="noreferrer">{face.name}</a>
+            <span className="muted"> · Illustrated by {face.artist ?? p.draw.card.artist}</span>
           </p>
         </div>
       </div>

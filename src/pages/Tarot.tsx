@@ -4,6 +4,8 @@ import { deleteReading, getReadings, saveReading, uuid } from '../lib/storage';
 import { MAJOR_ARCANA, SPREADS, today } from '../lib/tarot';
 import type { Reading, SpreadId } from '../types';
 import TarotTutorial from '../components/TarotTutorial';
+import TarotOptions from '../components/TarotOptions';
+import { useTarotPrefs } from '../lib/tarotPrefs';
 
 const CHOOSABLE: SpreadId[] = ['three', 'celtic'];
 const QUESTION_MAX = 200;
@@ -17,6 +19,7 @@ export default function Tarot() {
   );
 
   const [showTutorial, setShowTutorial] = useState(false);
+  const [prefs, setPrefs] = useTarotPrefs();
   const day = today();
   const todays = readings.find((r) => r.spread === 'daily' && r.day === day);
   const daily = todays?.draws.length ? todays : undefined;
@@ -70,10 +73,17 @@ export default function Tarot() {
         <div>
           <h3>Card of the Day</h3>
           {daily ? (
-            <p>
-              Today’s card is <strong>{MAJOR_ARCANA[daily.draws[0].arcana].name}</strong>
-              {daily.draws[0].reversed && ' (reversed)'}, embodied by {daily.draws[0].card.name}.
-            </p>
+            prefs.headline === 'card' ? (
+              <p>
+                Today’s card is <strong>{daily.draws[0].card.name}</strong>
+                {daily.draws[0].reversed && ' (reversed)'}, drawn as {MAJOR_ARCANA[daily.draws[0].arcana].name}.
+              </p>
+            ) : (
+              <p>
+                Today’s card is <strong>{MAJOR_ARCANA[daily.draws[0].arcana].name}</strong>
+                {daily.draws[0].reversed && ' (reversed)'}, embodied by {daily.draws[0].card.name}.
+              </p>
+            )
           ) : (
             <p className="muted">{SPREADS.daily.blurb}</p>
           )}
@@ -111,6 +121,15 @@ export default function Tarot() {
             </label>
           ))}
         </div>
+
+        <h3>Reading options</h3>
+        <TarotOptions prefs={prefs} onChange={setPrefs} />
+        <p className="hint">
+          {prefs.interpret
+            ? 'Each card comes with its written meaning.'
+            : 'No written meanings: just the cards and their positions, with space to write your own interpretation.'}
+          {' '}You can change these during a reading too.
+        </p>
 
         <button className="primary start" onClick={deal}>Shuffle and deal</button>
       </section>

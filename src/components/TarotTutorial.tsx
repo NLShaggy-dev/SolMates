@@ -64,7 +64,7 @@ const BASE_STEPS: Step[] = [
   {
     demo: 'read',
     title: 'Read the cards',
-    body: 'Each card gets its arcana’s meaning, shaded by the Magic card’s color, type, keywords and cost. Once every card is down, you get a reading of the whole spread.',
+    body: 'Each card gets its arcana’s meaning, shaded by the Magic card’s color, type, keywords and cost. Prefer your own take? Choose “Read it myself” to hide the meanings and write your own.',
   },
   {
     demo: 'focus',
