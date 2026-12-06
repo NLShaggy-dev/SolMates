@@ -23,6 +23,10 @@ A separate, non-voting mode at `/tarot` (violet theme).
 - **Reading text** = the arcana's upright/reversed meaning + the card's traits: color (light or shadow side), card type, first notable keyword and mana value. A closing synthesis reads the dominant color, the reversal count and the final card.
 - **Spreads**: Card of the Day (arcana, orientation and card all seeded by date, so everyone gets the same card), Past/Present/Future (3) and Celtic Cross (10).
 - **Extras**: optional question, ~35% reversed cards (drawn upside down), cards dealt face down and flipped to reveal, a close-up view, and history in localStorage (`msp.readings`).
+- **Deck**: Major Arcana only (22, default) or the full deck (78). `TarotDraw.arcana` indexes `DECK` (0–21 Majors, 22–77 Minors), so older readings still resolve. Minors query by suit color (Wands `c=r`, Cups `c=u`, Pentacles `c=g`, Swords `c=w or c=b`) plus rank (Ace–Nine `mv=N`, Ten `mv>=10`, Page `art:child`, Knight `t:knight`, Queen `art:queen`, King `art:king`), then loosen: court only → color only → anything. The Card of the Day always uses the Majors and any set.
+- **One set**: optional `set:` filter on every query, with a non-basic-land fallback within the set before giving up on it.
+- **Options** (`msp.tarotPrefs`): meanings on/off, headline (tarot or Magic name), full card or art only (art crop with the tarot name and artist credit), and the last deck size used.
+- **Journal** (`/tarot/journal`): readings with notes, newest first, searchable by note, question or card name.
 
 ## Round flow
 1. **Setup screen**
@@ -74,6 +78,7 @@ Stored in localStorage (or IndexedDB if it grows). Each record carries a uuid an
 - `/round/:id` Round summary (past rounds can be revisited)
 - `/tarot` Tarot home: Card of the Day, question, spread picker, past readings
 - `/tarot/:id` A reading (deal, reveal, interpretation)
+- `/tarot/journal` Your notes across readings
 - `/leaderboard` **Stub** that says "Global leaderboard coming soon"
 
 ## Legal / etiquette

@@ -26,6 +26,10 @@ The 22 Major Arcana, dealt as Magic cards. Each arcana is matched to Scryfall ar
 - Reversed cards appear upside down and read their shadow meaning.
 - Click a revealed card for a close-up view.
 - Past readings are kept in your browser and can be revisited or deleted.
+- **Deck:** the 22 Major Arcana (default) or the full 78-card deck. Minor Arcana match Magic cards by suit color (Wands red, Cups blue, Pentacles green, Swords white or black) and mana value (Ace = 1 … Ten = 10+); Pages, Knights, Queens and Kings match by art (a child, a Knight, a queen, a king).
+- Draw the Magic cards from any set, or from one set you pick.
+- Reading options: written meanings or "read it myself", tarot or Magic name as the headline, and full card or art only.
+- **Journal** (`/tarot/journal`): every note you've written on a reading, newest first, searchable.
 
 The welcome page also shows two **coming soon** modes, *Card Bracket* and *Daily Date*. They are placeholders only and are not implemented.
 
@@ -122,7 +126,9 @@ src/
     modes.ts            Mode registry: titles, labels, prompts, coming-soon modes
     scryfall.ts         Throttled Scryfall client and card normalization
     storage.ts          localStorage persistence for rounds, votes and tarot readings
-    tarot.ts            Major Arcana, spreads, drawing and reading text
+    tarot.ts            Major Arcana, the full deck, spreads, drawing and reading text
+    minorArcana.ts      The 56 Minor Arcana and how they match Magic cards
+    tarotPrefs.ts       Reading options remembered in the browser
   components/
     SwipeCard.tsx       Draggable card, stamp, drag build-up
     Effects.tsx         Particle bursts and shockwave
@@ -135,6 +141,7 @@ src/
     Leaderboard.tsx     Placeholder
     Tarot.tsx           Tarot home: Card of the Day, question, spread, history
     TarotReading.tsx    Dealing, flipping and reading a spread
+    TarotJournal.tsx    Your notes across all readings
 SPEC.md                 Product spec and backlog
 ```
 

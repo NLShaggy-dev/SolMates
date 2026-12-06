@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { deleteReading, getReadings, saveReading, uuid } from '../lib/storage';
-import { MAJOR_ARCANA, SPREADS, today } from '../lib/tarot';
+import { DECK, FULL_DECK_SIZE, hasNotes, SPREADS, today } from '../lib/tarot';
+import { fetchSets, type MtgSet } from '../lib/scryfall';
 import type { Reading, SpreadId } from '../types';
 import TarotTutorial from '../components/TarotTutorial';
 import TarotOptions from '../components/TarotOptions';
@@ -20,6 +21,21 @@ export default function Tarot() {
 
   const [showTutorial, setShowTutorial] = useState(false);
   const [prefs, setPrefs] = useTarotPrefs();
+
+  // Magic cards from any set, or just one.
+  const [oneSet, setOneSet] = useState(false);
+  const [sets, setSets] = useState<MtgSet[]>([]);
+  const [setsError, setSetsError] = useState<string | null>(null);
+  const [setInput, setSetInput] = useState('');
+  useEffect(() => {
+    if (!oneSet || sets.length) return;
+    fetchSets().then(setSets, (e: Error) => setSetsError(e.message));
+  }, [oneSet, sets.length]);
+  // The datalist shows "Name (CODE)"; resolve the typed value back to a set.
+  const chosenSet = useMemo(() => {
+    const v = setInput.trim().toLowerCase();
+    return sets.find((s) => `${s.name} (${s.code})`.toLowerCase() === v || s.code === v);
+  }, [setInput, sets]);
   const day = today();
   const todays = readings.find((r) => r.spread === 'daily' && r.day === day);
   const daily = todays?.draws.length ? todays : undefined;
@@ -35,6 +51,9 @@ export default function Tarot() {
       id: uuid(),
       spread,
       question: question.trim() || undefined,
+      fullDeck: prefs.fullDeck || undefined,
+      setCode: oneSet ? chosenSet?.code : undefined,
+      setName: oneSet ? chosenSet?.name : undefined,
       draws: [],
       createdAt: new Date().toISOString(),
     });
@@ -63,8 +82,8 @@ export default function Tarot() {
             <button className="help" onClick={() => setShowTutorial(true)} aria-label="How tarot readings work">?</button>
           </h1>
           <p>
-            The Major Arcana, dealt from the Multiverse. Each arcana appears as a Magic card whose art
-            fits it, and the card’s colors, type and cost shade the reading.
+            Tarot, dealt from the Multiverse. Each tarot card appears as a Magic card that fits it, and
+            the card’s colors, type and cost shade the reading.
           </p>
         </div>
       </header>
@@ -76,11 +95,11 @@ export default function Tarot() {
             prefs.headline === 'card' ? (
               <p>
                 Today’s card is <strong>{daily.draws[0].card.name}</strong>
-                {daily.draws[0].reversed && ' (reversed)'}, drawn as {MAJOR_ARCANA[daily.draws[0].arcana].name}.
+                {daily.draws[0].reversed && ' (reversed)'}, drawn as {DECK[daily.draws[0].arcana].name}.
               </p>
             ) : (
               <p>
-                Today’s card is <strong>{MAJOR_ARCANA[daily.draws[0].arcana].name}</strong>
+                Today’s card is <strong>{DECK[daily.draws[0].arcana].name}</strong>
                 {daily.draws[0].reversed && ' (reversed)'}, embodied by {daily.draws[0].card.name}.
               </p>
             )
@@ -122,6 +141,45 @@ export default function Tarot() {
           ))}
         </div>
 
+        <h3>Deck</h3>
+        <div className="pills">
+          <label>
+            <input type="radio" checked={!prefs.fullDeck} onChange={() => setPrefs({ fullDeck: false })} /> Major Arcana only (22)
+          </label>
+          <label>
+            <input type="radio" checked={prefs.fullDeck} onChange={() => setPrefs({ fullDeck: true })} /> Full deck ({FULL_DECK_SIZE})
+          </label>
+        </div>
+        <p className="hint">
+          {prefs.fullDeck
+            ? 'Adds the 56 Minor Arcana. Their Magic cards match by suit and number: Wands are red, Cups blue, Pentacles green, Swords white or black, and the number is the mana value. Court cards are matched by their art.'
+            : 'The 22 big themes of tarot, each matched to a Magic card by its art.'}
+        </p>
+
+        <h3>Magic cards from</h3>
+        <div className="pills">
+          <label><input type="radio" checked={!oneSet} onChange={() => setOneSet(false)} /> Any set</label>
+          <label><input type="radio" checked={oneSet} onChange={() => setOneSet(true)} /> One set</label>
+        </div>
+        {oneSet && (
+          <div className="set-picker">
+            <input
+              list="tarot-sets"
+              placeholder={sets.length ? 'Type a set name or code…' : 'Loading sets…'}
+              value={setInput}
+              onChange={(e) => setSetInput(e.target.value)}
+              aria-label="Set"
+            />
+            <datalist id="tarot-sets">
+              {sets.map((s) => (
+                <option key={s.code} value={`${s.name} (${s.code})`} />
+              ))}
+            </datalist>
+            {setsError && <p className="error">{setsError}</p>}
+            <p className="hint">Small sets may not have a perfect fit for every card, so some draws will be looser matches.</p>
+          </div>
+        )}
+
         <h3>Reading options</h3>
         <TarotOptions prefs={prefs} onChange={setPrefs} />
         <p className="hint">
@@ -131,12 +189,15 @@ export default function Tarot() {
           {' '}You can change these during a reading too.
         </p>
 
-        <button className="primary start" onClick={deal}>Shuffle and deal</button>
+        <button className="primary start" onClick={deal} disabled={oneSet && !chosenSet}>Shuffle and deal</button>
       </section>
 
       {history.length > 0 && (
         <section>
-          <h2 className="section-title">Past readings</h2>
+          <div className="section-row">
+            <h2 className="section-title">Past readings</h2>
+            {history.some(hasNotes) && <Link to="/tarot/journal">📓 Your journal →</Link>}
+          </div>
           <ul className="recent panel">
             {history.map((r) => (
               <li key={r.id}>
@@ -145,6 +206,7 @@ export default function Tarot() {
                   {r.question ? ` · “${r.question}”` : ''}
                 </Link>
                 <span className="history-meta">
+                  {hasNotes(r) && <span title="Has your notes" aria-label="Has your notes">📝</span>}
                   <time>{new Date(r.createdAt).toLocaleDateString()}</time>
                   <button className="icon-btn" onClick={() => remove(r)} aria-label="Delete reading">×</button>
                 </span>

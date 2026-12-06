@@ -54,7 +54,7 @@ const BASE_STEPS: Step[] = [
   {
     demo: 'flip',
     title: 'The Arcana, as Magic cards',
-    body: 'Each card turns over as it lands. Every Major Arcana arrives as a Magic card whose art fits it: The Tower might be a crumbling spire, Death a skeleton.',
+    body: 'Each card turns over as it lands, as a Magic card that fits it. The Major Arcana match by art: The Tower might be a crumbling spire, Death a skeleton. In the full deck, the Minor Arcana match by suit color and mana value.',
   },
   {
     demo: 'reversed',

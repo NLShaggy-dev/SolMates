@@ -40,9 +40,9 @@ export interface Round {
 
 export type SpreadId = 'daily' | 'three' | 'celtic';
 
-/** One position of a tarot spread: a Major Arcana drawn into it, embodied by a Magic card. */
+/** One position of a tarot spread: a tarot card drawn into it, embodied by a Magic card. */
 export interface TarotDraw {
-  arcana: number;     // 0–21, index into MAJOR_ARCANA
+  arcana: number;     // index into DECK: 0–21 Major Arcana, 22–77 Minor Arcana
   reversed: boolean;
   card: CardSnapshot;
 }
@@ -54,6 +54,11 @@ export interface Reading {
   /** For the daily spread: the local date (YYYY-MM-DD) the card belongs to. */
   day?: string;
   draws: TarotDraw[];
+  /** Deal from all 78 cards rather than the 22 Major Arcana. */
+  fullDeck?: boolean;
+  /** Draw the Magic cards from this one set only. */
+  setCode?: string;
+  setName?: string;
   createdAt: string;
   /** Set once every card has been turned over. */
   revealedAt?: string;

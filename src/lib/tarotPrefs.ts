@@ -4,12 +4,16 @@ import { useCallback, useState } from 'react';
 export interface TarotPrefs {
   /** Show the written meanings; off means the reader interprets the cards themselves. */
   interpret: boolean;
-  /** Which name leads each card: its Major Arcana, or the Magic card that embodies it. */
+  /** Which name leads each card: its tarot card, or the Magic card that embodies it. */
   headline: 'arcana' | 'card';
+  /** Show just the illustration instead of the whole Magic card. */
+  artOnly: boolean;
+  /** The deck new readings deal from (each reading keeps its own): 22 Major Arcana or all 78 cards. */
+  fullDeck: boolean;
 }
 
 const KEY = 'msp.tarotPrefs';
-const DEFAULTS: TarotPrefs = { interpret: true, headline: 'arcana' };
+const DEFAULTS: TarotPrefs = { interpret: true, headline: 'arcana', artOnly: false, fullDeck: false };
 
 function load(): TarotPrefs {
   try {
