@@ -57,6 +57,10 @@ export interface Reading {
   createdAt: string;
   /** Set once every card has been turned over. */
   revealedAt?: string;
+  /** The reader's own interpretation of each card, keyed by position index. */
+  notes?: Record<string, string>;
+  /** The reader's own interpretation of the spread as a whole. */
+  note?: string;
 }
 
 export interface Vote {
