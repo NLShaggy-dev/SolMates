@@ -2,5 +2,7 @@ node_modules
 dist
 *.local
 *.tsbuildinfo
+# Vite's dependency cache
+.vite/
 # Local preview config with a machine-specific Node path
 .claude/launch.json
