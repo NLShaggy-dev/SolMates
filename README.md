@@ -16,6 +16,17 @@ Sol Mates is a swipe game for Magic: The Gathering cards. You get random cards o
 | 💘 **Smash or Pass** | The meme classic. Would you? | Smash, Pass, Super Smash, Skip |
 | 🧠 **Good or Not** | Is this a good card? Your gut call, no looking it up. | Good, Bad, Skip |
 
+### 🔮 Tarot Reading
+
+The 22 Major Arcana, dealt as Magic cards. Each arcana is matched to Scryfall art tags (The Tower draws a card with a tower or destruction in its art, Death a skeleton or scythe, and so on). The reading combines the arcana's traditional meaning with the drawn card's color, type, keywords and mana value.
+
+- **Spreads:** Card of the Day (the same card for everyone, changing at midnight), Past · Present · Future, and the 10-card Celtic Cross.
+- Ask an optional question before dealing.
+- Cards are dealt face down; click to turn them over one by one, or reveal all.
+- Reversed cards appear upside down and read their shadow meaning.
+- Click a revealed card for a close-up view.
+- Past readings are kept in your browser and can be revisited or deleted.
+
 The welcome page also shows two **coming soon** modes, *Card Bracket* and *Daily Date*. They are placeholders only and are not implemented.
 
 ## Features
@@ -110,7 +121,8 @@ src/
   lib/
     modes.ts            Mode registry: titles, labels, prompts, coming-soon modes
     scryfall.ts         Throttled Scryfall client and card normalization
-    storage.ts          localStorage persistence for rounds and votes
+    storage.ts          localStorage persistence for rounds, votes and tarot readings
+    tarot.ts            Major Arcana, spreads, drawing and reading text
   components/
     SwipeCard.tsx       Draggable card, stamp, drag build-up
     Effects.tsx         Particle bursts and shockwave
@@ -121,6 +133,8 @@ src/
     Play.tsx            The swipe screen
     Summary.tsx         End-of-round stats
     Leaderboard.tsx     Placeholder
+    Tarot.tsx           Tarot home: Card of the Day, question, spread, history
+    TarotReading.tsx    Dealing, flipping and reading a spread
 SPEC.md                 Product spec and backlog
 ```
 
@@ -132,7 +146,7 @@ Add an entry to `MODES` and `MODE_ORDER` in `src/lib/modes.ts`. It then appears 
 
 - Your votes never leave your browser.
 - The only network requests go to `api.scryfall.com` and `cards.scryfall.io`, for card data and images.
-- Requests are queued at least 100 ms apart, following Scryfall's API guidelines.
+- Requests are queued at least 100 ms apart, following Scryfall's API guidelines. If Scryfall answers 429 (rate limited), the request backs off and retries up to three times.
 
 ## Roadmap
 

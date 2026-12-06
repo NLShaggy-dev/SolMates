@@ -1,4 +1,4 @@
-import type { Round, Vote } from '../types';
+import type { Reading, Round, Vote } from '../types';
 
 // Local-first persistence. Every record has a uuid + timestamp so it can sync to a backend later.
 const ROUNDS_KEY = 'msp.rounds';
@@ -32,6 +32,20 @@ export const getVotes = (roundId: string) => read<Vote>(VOTES_KEY).filter((v) =>
 
 export function addVote(vote: Vote) {
   write(VOTES_KEY, [...read<Vote>(VOTES_KEY), vote]);
+}
+
+const READINGS_KEY = 'msp.readings';
+
+export const getReadings = () => read<Reading>(READINGS_KEY);
+export const getReading = (id: string) => getReadings().find((r) => r.id === id);
+
+export function saveReading(reading: Reading) {
+  const readings = getReadings().filter((r) => r.id !== reading.id);
+  write(READINGS_KEY, [...readings, reading]);
+}
+
+export function deleteReading(id: string) {
+  write(READINGS_KEY, getReadings().filter((r) => r.id !== id));
 }
 
 export const uuid = () => crypto.randomUUID();
