@@ -651,3 +651,130 @@ a.mode-tile:hover {
   .tc-inner, .tarot-card { transition: none; }
   .slot, .slot.flying, .shuffle-deck span, .reading-entry { animation: none; }
 }
+
+/* Tarot tutorial demos: tiny stand-in cards (no real card art) */
+.setup-head h1 .help, .reading-head h1 .help { vertical-align: middle; position: relative; top: -2px; }
+.tt-scene { --cw: 72px; --ch: calc(var(--cw) * 680 / 488); position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; height: 100%; }
+.tt-card { position: relative; display: block; flex: none; width: var(--cw); height: var(--ch); border-radius: 6px; }
+.tt-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 6px;
+  background: linear-gradient(160deg, #3b2f66, #1d1736); border: 2px solid rgb(243 199 106 / 0.45);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.5);
+}
+.tt-art { height: 52%; border-radius: 3px; background: linear-gradient(160deg, var(--mode), #f3c76a); }
+.tt-line { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.35); }
+.tt-line.short { width: 60%; }
+.tt-line.strong { height: 8px; width: 70%; background: var(--mode); }
+
+.tt-deal { gap: 70px; }
+.tt-slot { border: 1.5px dashed var(--line-strong); }
+.tt-flyer { position: absolute; left: calc(50% - var(--cw) - 35px); top: calc(50% - var(--ch) / 2); animation: tt-fly 2.2s ease-in-out infinite; }
+@keyframes tt-fly {
+  0%, 15% { transform: none; opacity: 1; }
+  55%, 85% { transform: translateX(calc(var(--cw) + 70px)); opacity: 1; }
+  100% { transform: translateX(calc(var(--cw) + 70px)); opacity: 0; }
+}
+
+.tt-flip { perspective: 600px; }
+.tt-inner { position: absolute; inset: 0; transform-style: preserve-3d; animation: tt-flip 2.6s ease-in-out infinite; }
+.tt-front { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+@keyframes tt-flip {
+  0%, 20% { transform: rotateY(0); }
+  45%, 85% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
+
+.tt-reverse { animation: tt-reverse 2.6s ease-in-out infinite; }
+.tt-tag { animation: tt-tag 2.6s ease-in-out infinite; }
+@keyframes tt-reverse {
+  0%, 20% { transform: none; }
+  45%, 85% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes tt-tag { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+.tt-read .tt-text { display: flex; flex-direction: column; gap: 8px; width: 120px; }
+.tt-read .tt-text .tt-line { animation: tt-type 2.8s ease-out infinite; }
+.tt-read .tt-text .tt-line:nth-child(2) { animation-delay: 0.15s; }
+.tt-read .tt-text .tt-line:nth-child(3) { animation-delay: 0.3s; }
+.tt-read .tt-text .tt-line:nth-child(4) { animation-delay: 0.45s; }
+@keyframes tt-type { 0% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+
+.tt-zoom { animation: tt-zoom 2.4s ease-in-out infinite; }
+.tt-cursor { position: absolute; left: calc(50% + 14px); top: calc(50% + 14px); font-size: 1.4rem; animation: tt-tap 2.4s ease-in-out infinite; }
+@keyframes tt-zoom { 0%, 25% { transform: none; } 45%, 85% { transform: scale(1.35); } 100% { transform: none; } }
+@keyframes tt-tap { 0%, 15% { transform: none; opacity: 1; } 22% { transform: scale(0.85); } 30% { transform: none; opacity: 1; } 40%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-flyer, .tt-inner, .tt-reverse, .tt-tag, .tt-read .tt-text .tt-line, .tt-zoom, .tt-cursor { animation: none; }
+}
+
+/* Tarot tutorial: spread maps */
+/* Room for the longest step's text, so the dialog doesn't change height between steps. */
+.tarot-tutorial p { min-height: 7.5em; }
+.tt-mini {
+  --mw: 22px;
+  display: grid; place-items: center; width: var(--mw); height: calc(var(--mw) * 1.4); border-radius: 3px;
+  border: 1.5px solid var(--line-strong); color: var(--muted); font-size: 0.65rem; font-weight: 700;
+  background: rgb(0 0 0 / 0.25); transition: opacity 0.3s;
+}
+/* Lights each card of the focused group in reading order (--d), then lets it settle. */
+@keyframes tt-light {
+  0%, 100% { background: rgb(0 0 0 / 0.25); color: var(--muted); transform: none; }
+  6% { background: var(--mode); color: var(--on-accent); transform: scale(1.18); }
+  14% { background: color-mix(in srgb, var(--mode) 30%, transparent); color: var(--text); transform: none; }
+  90% { background: color-mix(in srgb, var(--mode) 30%, transparent); color: var(--text); }
+}
+
+.tt-three { gap: 14px; align-items: flex-start; padding-top: 30px; }
+.tt-three-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tt-three .tt-mini { --mw: 40px; font-size: 0.85rem; border-color: color-mix(in srgb, var(--mode) 60%, transparent); animation: tt-light 3.6s ease-out infinite; animation-delay: calc(var(--d) * 0.7s); }
+.tt-three-label { font-size: 0.7rem; color: var(--muted); }
+.tt-arrow { position: absolute; left: calc(50% - 75px); bottom: 14px; width: 150px; height: 2px; background: linear-gradient(90deg, transparent, var(--mode)); }
+.tt-arrow::after { content: ''; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left-color: var(--mode); }
+
+.tt-celtic {
+  /* Sized to fill the 150px demo area: 8 half-rows of 18px hold cards 35px tall. */
+  --mw: 25px; --row: 18px;
+  display: grid; column-gap: 10px;
+  grid-template-columns: repeat(3, var(--mw)) calc(var(--mw) + 18px);
+  grid-template-rows: repeat(8, var(--row));
+  grid-template-areas:
+    '.    .      .      outcome'
+    '.    crown  .      outcome'
+    '.    crown  .      hopes'
+    'past center future hopes'
+    'past center future env'
+    '.    found  .      env'
+    '.    found  .      self'
+    '.    .      .      self';
+}
+.tt-celtic .tt-mini { align-self: center; justify-self: center; font-size: 0.72rem; }
+.tt-celtic .m-0 { grid-area: center; }
+.tt-celtic .m-1 { grid-area: center; rotate: 90deg; z-index: 1; }
+.tt-celtic .m-2 { grid-area: found; }
+.tt-celtic .m-3 { grid-area: past; }
+.tt-celtic .m-4 { grid-area: crown; }
+.tt-celtic .m-5 { grid-area: future; }
+.tt-celtic .m-6 { grid-area: self; justify-self: end; }
+.tt-celtic .m-7 { grid-area: env; justify-self: end; }
+.tt-celtic .m-8 { grid-area: hopes; justify-self: end; }
+.tt-celtic .m-9 { grid-area: outcome; justify-self: end; }
+/* The crossing card's number would sit on top of card 1's; tuck it toward the end. */
+.tt-celtic .m-1 { place-items: center end; padding-right: 2px; }
+.tt-celtic .m-0 { place-items: start center; padding-top: 1px; }
+.tt-celtic.focus-cross .staff, .tt-celtic.focus-staff .cross { opacity: 0.3; }
+.tt-celtic.focus-cross .cross, .tt-celtic.focus-staff .staff {
+  border-color: color-mix(in srgb, var(--mode) 60%, transparent);
+  animation: tt-light 4.8s ease-out infinite; animation-delay: calc(var(--d) * 0.55s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-three .tt-mini, .tt-celtic .tt-mini { animation: none; }
+}
+
+/* Reading page: how to read the spread, and what each position means */
+.spread-guide { margin: 0 auto 24px; max-width: 640px; padding: 14px 20px; }
+.spread-guide summary { cursor: pointer; font-weight: 600; color: var(--mode); }
+.spread-guide p { margin: 10px 0 0; line-height: 1.6; color: var(--muted); }
+.entry-detail { font-size: 0.9rem; color: var(--muted); font-style: italic; }

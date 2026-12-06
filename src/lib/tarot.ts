@@ -160,11 +160,15 @@ export const arcanaQuery = (a: Arcana) =>
 export interface SpreadPosition {
   label: string;
   hint: string;
+  /** A plain-language explanation of what a card in this position is telling you. */
+  detail: string;
 }
 
 export interface Spread {
   title: string;
   blurb: string;
+  /** How to read the spread as a whole, shown above the cards. Empty for a single card. */
+  guide: string[];
   positions: SpreadPosition[];
 }
 
@@ -172,31 +176,98 @@ export const SPREADS: Record<SpreadId, Spread> = {
   daily: {
     title: 'Card of the Day',
     blurb: 'One card for today. Everyone gets the same one, and it changes at midnight.',
-    positions: [{ label: 'Today', hint: 'The energy to carry through the day' }],
+    guide: [],
+    positions: [
+      {
+        label: 'Today',
+        hint: 'The energy to carry through the day',
+        detail: 'A theme to keep in mind today: something to notice, lean into or watch out for.',
+      },
+    ],
   },
   three: {
     title: 'Past · Present · Future',
     blurb: 'The classic three-card spread. Quick, and good for a single question.',
+    guide: [
+      'Read the three cards left to right as one story: how you got here, where you are, and where it’s going.',
+      'The Future card shows where things are heading if nothing changes. It’s a direction you can still steer, not a fixed fate.',
+    ],
     positions: [
-      { label: 'Past', hint: 'What brought you here' },
-      { label: 'Present', hint: 'Where you stand now' },
-      { label: 'Future', hint: 'Where this is heading' },
+      {
+        label: 'Past',
+        hint: 'What brought you here',
+        detail: 'The events, choices or feelings that shaped the situation: the backstory to your question.',
+      },
+      {
+        label: 'Present',
+        hint: 'Where you stand now',
+        detail: 'What is going on right now, and the energy you have to work with.',
+      },
+      {
+        label: 'Future',
+        hint: 'Where this is heading',
+        detail: 'Where things are heading if you stay on this path. A likely direction, not a fixed fate.',
+      },
     ],
   },
   celtic: {
     title: 'Celtic Cross',
     blurb: 'The full ten-card spread. A deep look at one situation from every angle.',
+    guide: [
+      'The six cards on the left form the Cross, a picture of the situation as it stands. The four on the right form the Staff, read from the bottom up: you, the people around you, your hopes and fears, and the outcome.',
+      'Compare the Crown (5) with the Outcome (10). If they agree, you’re on track for what you want. If they clash, look at Yourself (7) and the Challenge (2) for what needs to change.',
+    ],
     positions: [
-      { label: 'The Present', hint: 'The heart of the matter' },
-      { label: 'The Challenge', hint: 'What crosses you' },
-      { label: 'The Foundation', hint: 'The root beneath it all' },
-      { label: 'The Recent Past', hint: 'What is passing away' },
-      { label: 'The Crown', hint: 'What you aim for' },
-      { label: 'The Near Future', hint: 'What comes next' },
-      { label: 'Yourself', hint: 'How you see your part in this' },
-      { label: 'Your Surroundings', hint: 'The people and forces around you' },
-      { label: 'Hopes and Fears', hint: 'What you hope for, and dread' },
-      { label: 'The Outcome', hint: 'Where it all leads' },
+      {
+        label: 'The Present',
+        hint: 'The heart of the matter',
+        detail: 'The core of the situation: what this reading is really about.',
+      },
+      {
+        label: 'The Challenge',
+        hint: 'What crosses you',
+        detail: 'The obstacle or tension lying across the situation. It can be a person, a habit or a circumstance, and even a positive card here is something to work through.',
+      },
+      {
+        label: 'The Foundation',
+        hint: 'The root beneath it all',
+        detail: 'What lies underneath: the root cause, often something from further back or below the surface.',
+      },
+      {
+        label: 'The Recent Past',
+        hint: 'What is passing away',
+        detail: 'Something that has just happened or is ending. Its influence is fading.',
+      },
+      {
+        label: 'The Crown',
+        hint: 'What you aim for',
+        detail: 'Your goal, or the best you can reach from here: what you are consciously working toward.',
+      },
+      {
+        label: 'The Near Future',
+        hint: 'What comes next',
+        detail: 'What is coming soon: the next step, not the final result.',
+      },
+      {
+        label: 'Yourself',
+        hint: 'How you see your part in this',
+        detail: 'Your attitude and your part in the situation: how you are showing up.',
+      },
+      {
+        label: 'Your Surroundings',
+        hint: 'The people and forces around you',
+        detail: 'Other people and outside forces: how others see it, and what they bring to it.',
+      },
+      {
+        label: 'Hopes and Fears',
+        hint: 'What you hope for, and dread',
+        detail: 'What you hope for and what you dread. Often they are two sides of the same thing.',
+      },
+      {
+        label: 'The Outcome',
+        hint: 'Where it all leads',
+        detail: 'Where things are heading if you continue as you are. Read it in light of all the other cards.',
+      },
     ],
   },
 };
