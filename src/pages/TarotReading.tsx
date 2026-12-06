@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
 import { getReading, saveReading } from '../lib/storage';
-import { drawReading, interpret, MAJOR_ARCANA, SPREADS, synthesize } from '../lib/tarot';
+import { drawReading, interpret, MAJOR_ARCANA, SPREADS, synthesize, type SpreadPosition } from '../lib/tarot';
 import type { Reading, TarotDraw } from '../types';
 import TarotTutorial, { tarotTutorialSeen } from '../components/TarotTutorial';
 
@@ -148,6 +148,13 @@ function ReadingView({ initial }: { initial: Reading }) {
         </div>
       ) : (
         <>
+          {spread.guide.length > 0 && (
+            // Open for a fresh reading, folded away when revisiting a finished one.
+            <details className="panel spread-guide" open={!initial.revealedAt}>
+              <summary>How to read this spread</summary>
+              {spread.guide.map((p) => <p key={p}>{p}</p>)}
+            </details>
+          )}
           <div className={`spread spread-${reading.spread}`}>
             {reading.draws.map((d, i) => (
               <TarotCard
@@ -204,7 +211,7 @@ function ReadingView({ initial }: { initial: Reading }) {
         </>
       )}
 
-      {showTutorial && <TarotTutorial onDone={() => setShowTutorial(false)} />}
+      {showTutorial && <TarotTutorial spread={reading.spread} onDone={() => setShowTutorial(false)} />}
 
       {focus !== null && ready && (
         <FocusView
@@ -279,7 +286,7 @@ function DrawEntry({ draw, index, total, position, onOpen }: {
   draw: TarotDraw;
   index: number;
   total: number;
-  position: { label: string; hint: string };
+  position: SpreadPosition;
   onOpen: () => void;
 }) {
   const text = interpret(draw);
@@ -293,6 +300,7 @@ function DrawEntry({ draw, index, total, position, onOpen }: {
         <p className="entry-position">
           {total > 1 && `${index + 1} · `}{position.label} <span className="muted">— {position.hint}</span>
         </p>
+        <p className="entry-detail">{position.detail}</p>
         <h2 className="entry-arcana">
           {arcanaTitle(draw)}
           {draw.reversed && <span className="reversed-tag">Reversed</span>}
@@ -315,7 +323,7 @@ function FocusView({ draw, index, total, position, onClose }: {
   draw: TarotDraw;
   index: number;
   total: number;
-  position: { label: string; hint: string };
+  position: SpreadPosition;
   onClose: () => void;
 }) {
   const [faceIndex, setFaceIndex] = useState(0);
@@ -340,6 +348,7 @@ function FocusView({ draw, index, total, position, onClose }: {
         </div>
         <div className="focus-text">
           <p className="entry-position">{total > 1 && `${index + 1} · `}{position.label} <span className="muted">— {position.hint}</span></p>
+          <p className="entry-detail">{position.detail}</p>
           <h2 className="entry-arcana">
             {arcanaTitle(draw)}
             {draw.reversed && <span className="reversed-tag">Reversed</span>}

@@ -50,7 +50,7 @@ export default function Tarot() {
 
   return (
     <div className="setup tarot-home">
-      {showTutorial && <TarotTutorial onDone={() => setShowTutorial(false)} />}
+      {showTutorial && <TarotTutorial spread={spread} onDone={() => setShowTutorial(false)} />}
       <Link to="/" className="back">← All modes</Link>
       <header className="setup-head">
         <span className="mode-emoji">🔮</span>
